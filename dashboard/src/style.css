@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root { color: #ebf3f9; background: #0b141c; font-family: Inter, system-ui, sans-serif; color-scheme: dark; }
+body { min-width: 320px; }
+button, input { font: inherit; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.brand { display: flex; align-items: center; gap: .9rem; }
+.brand h1 { font-size: clamp(1.65rem, 3vw, 2.5rem); line-height: 1; font-weight: 750; letter-spacing: -.055em; }
+.brand p { color: #a3b6c3; margin-top: .4rem; line-height: 1.25; }
+.mark { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: #163337; }
+.mark svg { width: 2.35rem; fill: none; stroke: #54e2c1; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.status { display: inline-flex; align-items: center; gap: .55rem; border: 1px solid #41515f; border-radius: 2rem; padding: .42rem .73rem; font-size: .875rem; color: #bbc8d0; }
+.status i { height: .45rem; width: .45rem; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.status[data-active="true"] { color: #63eacb; border-color: #30695d; }
+.surface, .metric { background: #13212d; border: 1px solid #283c4a; border-radius: .85rem; }
+.connection { padding: 1rem; display: grid; gap: 1rem; grid-template-columns: 2fr 1fr 1fr; align-items: end; margin-bottom: 1rem; }
+.connection label, .condition span, .metric span { color: #b4c5d2; font-size: .875rem; }
+.endpoint { display: flex; gap: .5rem; margin-top: .4rem; }
+.endpoint input { width: 100%; min-width: 0; border: 1px solid #405464; border-radius: .45rem; background: #0d1822; padding: .5rem .7rem; }
+.endpoint button { border-radius: .45rem; background: #61e4c7; color: #09251f; padding: .5rem .8rem; font-weight: 700; cursor: pointer; }
+.endpoint button:hover { background: #8af0d8; }
+.condition { display: grid; gap: .4rem; align-self: center; }
+.condition strong[data-state="normal"] { color: #63eacb; }
+.condition strong[data-state="anomaly"], .condition strong[data-state="sensor_fault"], .error { color: #ff9c9c; }
+.condition strong[data-state="alert"], .condition strong[data-state="calibrating"] { color: #f2b465; }
+.metrics, .plots, .details { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.metrics { grid-template-columns: repeat(4, 1fr); }
+.metric { padding: 1rem; display: grid; gap: .35rem; }
+.metric strong { font: 650 clamp(1.4rem, 3vw, 2.2rem)/1.2 ui-monospace, monospace; color: #78edcf; }
+.metric small, .plot p, .blank { color: #a3b6c3; font-size: .9rem; }
+.plots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plot, .detail { min-width: 0; padding: 1rem; }
+h2 { font-weight: 700; font-size: 1.05rem; }
+h3 { font-weight: 650; font-size: .92rem; margin-top: 1rem; }
+.plot p { margin: .15rem 0 .6rem; }
+.chart { position: relative; height: 235px; }
+.empty-chart { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #13212d; border: 1px solid #344853; color: #bed1dc; padding: .55rem .7rem; border-radius: .45rem; text-align: center; pointer-events: none; }
+.details { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+table { width: 100%; font-size: .875rem; margin-top: .5rem; }
+th, td { padding: .45rem .3rem; text-align: right; border-bottom: 1px solid #2a3b48; }
+th:first-child { text-align: left; }
+thead th { color: #b4c5d2; }
+dl { margin-top: .5rem; font-size: .88rem; }
+dl div, .events li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid #2a3b48; }
+dt, .events small, .events time { color: #a3b6c3; }
+dd { text-align: right; font-variant-numeric: tabular-nums; }
+.blank { margin-top: .8rem; }
+.events { max-height: 15rem; overflow: auto; font-size: .9rem; }
+.events small { display: block; }
+@media (max-width: 880px) {
+  .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .connection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .connection form { grid-column: 1 / -1; }
+  .plots, .details { grid-template-columns: minmax(0, 1fr); }
+  .masthead { align-items: start; }
+  .mark { display: none; }
+}

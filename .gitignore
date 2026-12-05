@@ -1,0 +1,7 @@
+/.rt-env/
+/firmware-esp32/.embuild/
+/firmware-esp32/target/
+/firmware-esp32/sdkconfig
+/protocol/target/
+/dashboard/node_modules/
+/dashboard/dist/
