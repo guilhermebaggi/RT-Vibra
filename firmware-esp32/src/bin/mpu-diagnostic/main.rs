@@ -1,15 +1,16 @@
 use esp_idf_svc::{
     hal::{
+        cpu::Core,
         delay::{FreeRtos, TickType},
         gpio::{InterruptType, PinDriver, Pull},
         i2c::{config::Config, I2cDriver},
         peripherals::Peripherals,
-        task::notification::Notification,
+        task::{notification::Notification, thread::ThreadSpawnConfiguration},
         units::Hertz,
     },
     sys,
 };
-use std::{io, num::NonZeroU32, sync::mpsc, thread};
+use std::{io, num::NonZeroU32, sync::{mpsc, atomic::{AtomicU32, Ordering}}, thread};
 
 mod sample;
 mod analysis;
@@ -31,6 +32,7 @@ const PERIOD_US: i64 = 2_000;
 const WINDOW: usize = 512;
 const HOP: usize = WINDOW / 4;
 const SEGMENTS: usize = WINDOW / HOP;
+static DATA_READY_US: AtomicU32 = AtomicU32::new(0);
 // Divider 1 (500 Hz), DLPF 2 (94 Hz), accel ±4 g. Gyro range stays at reset value.
 const CONFIGURATION: [u8; 4] = [1, 2, 0, 1 << 3];
 
@@ -61,6 +63,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 pub fn run(enable_wifi: bool) -> Result<(), Box<dyn std::error::Error>> {
     sys::link_patches();
+    ThreadSpawnConfiguration {
+        pin_to_core: Some(Core::Core1),
+        priority: 6,
+        ..Default::default()
+    }.set()?;
+    thread::Builder::new().name("acquisition".into()).stack_size(12_288)
+        .spawn(move || acquire(enable_wifi).map_err(|e| io::Error::other(e.to_string())))?
+        .join().map_err(|_| io::Error::other("Acquisition task panicked"))??;
+    Ok(())
+}
+
+fn acquire(enable_wifi: bool) -> Result<(), Box<dyn std::error::Error>> {
     // SAFETY: UART0 is the console on this board. The call changes only its
     // baud rate and runs before the acquisition and reporting tasks start.
     sys::EspError::convert(unsafe { sys::uart_set_baudrate(sys::uart_port_t_UART_NUM_0, 230_400) })?;
@@ -176,16 +190,15 @@ pub fn run(enable_wifi: bool) -> Result<(), Box<dyn std::error::Error>> {
     // driver unsubscribes before the notification registered to this task drops.
     unsafe {
         data_ready.subscribe(move || {
+            // esp_timer_get_time is safe in ISR context. The low word wraps
+            // naturally and is extended by the receiving task.
+            DATA_READY_US.store(sys::esp_timer_get_time() as u32, Ordering::Relaxed);
             notifier.notify_and_yield(NonZeroU32::MIN);
         })?;
     }
     data_ready.enable_interrupt()?;
     bus.write(ADDRESS, &[INT_PIN_CFG, 0], timeout)?;
     bus.write(ADDRESS, &[INT_ENABLE, 1], timeout)?;
-    // SAFETY: a null handle selects the current FreeRTOS task. Priority 6
-    // lets acquisition preempt the default pthread reporter (priority 5).
-    unsafe { sys::vTaskPrioritySet(core::ptr::null_mut(), 6) };
-
     let mut count = 0;
     let mut segment_start = [0; SEGMENTS];
     let mut segment_jitter = [0_u64; SEGMENTS];
@@ -200,7 +213,9 @@ pub fn run(enable_wifi: bool) -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         // SAFETY: esp_timer_get_time reads the ESP-IDF monotonic clock.
-        let now_us = unsafe { sys::esp_timer_get_time() };
+        let received_us = unsafe { sys::esp_timer_get_time() };
+        let edge_us = DATA_READY_US.load(Ordering::Relaxed);
+        let now_us = received_us - i64::from((received_us as u32).wrapping_sub(edge_us));
         let mut registers = [0; 6];
         let read = bus.write_read(ADDRESS, &[ACCEL_XOUT_H], &mut registers, timeout);
         data_ready.enable_interrupt()?;

@@ -1,7 +1,7 @@
 use std::{io, sync::{Arc, Mutex}, time::Instant};
 use esp_idf_svc::{
     eventloop::EspSystemEventLoop,
-    hal::modem::Modem,
+    hal::{cpu::Core, modem::Modem},
     http::{server::{Configuration as HttpConfig, EspHttpServer}, Method},
     io::Write,
     nvs::EspDefaultNvsPartition,
@@ -64,6 +64,7 @@ pub fn start(modem: Modem<'static>, telemetry: Telemetry)
     println!("RT-Vibra: ws://{address}/ws");
 
     let mut server = EspHttpServer::new(&HttpConfig {
+        core: Some(Core::Core0),
         stack_size: 12_288,
         max_open_sockets: 4,
         ..Default::default()
